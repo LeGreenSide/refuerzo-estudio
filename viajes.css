@@ -34,8 +34,20 @@ main>.travelHeader:first-child{margin-top:0}
 .receipt{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;font-size:1.3rem;gap:18px;margin-top:0;padding:15px;border-bottom:4px dashed #d69657}
 .receipt b{color:#075f3e}
 .coins{width:min(590px,100%);min-height:110px;border:6px solid #fcba66;background:#813b1b;color:white;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px}
-.tripBoard .peso,.tripBoard .coinGroup{background:radial-gradient(ellipse at 30% 20%,#fff4ab,#ffc12b 75%);color:#723706;border:4px solid #ffdf74;box-shadow:inset 0 0 0 2px #d48b0c,0 5px #ba6e06;padding:6px 12px}
-.tripBoard .peso{border-radius:50%;width:clamp(60px,11cqw,84px);aspect-ratio:1;padding:0;font-size:1.12rem}
+.tripBoard.board5 .peso,.tripBoard.board5 .coinGroup{background:transparent;box-shadow:none;padding:0;filter:drop-shadow(0 4px 1px #35200bbd)}
+.tripBoard .peso{border-radius:50%;font-size:clamp(60px,19cqw,100px)}
+.tripBoard .coinGroup{color:white;gap:5px;padding:3px}
+.moneda{--oro:linear-gradient(140deg,#a77326,#ffe599 32%,#d5a84e 62%,#ffe59d);--plata:linear-gradient(145deg,#939aa6,#fff 29%,#afb6bd 67%,#eceff5);position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1;width:1em;border-radius:50%;background:var(--oro);color:#58330b;box-shadow:inset 0 0 0 2px #9c702d,inset 0 0 0 4px #ffe9a388;pointer-events:none;line-height:1}
+.moneda.clp10{width:.84em}
+.moneda.clp50{clip-path:polygon(35% 2%,65% 2%,90% 21%,100% 50%,90% 79%,65% 98%,35% 98%,10% 79%,0 50%,10% 21%);border-radius:0}
+.moneda.clp100{width:.94em;color:#27313d}
+.moneda.clp500{background:var(--plata);box-shadow:inset 0 0 0 2px #808691,inset 0 0 0 4px #ffffff99}
+.clp100:before,.clp500:before{content:"";position:absolute;inset:16%;border-radius:50%;background:var(--plata);border:1px solid #78512088}
+.clp500:before{background:var(--oro)}
+.moneda b,.moneda small{position:relative;font:bold .29em/1 Georgia,serif;text-shadow:0 1px #ffffffad}
+.moneda small{font:900 max(8px,.111em)/1.2 Arial,sans-serif;color:inherit}
+.moneda svg{position:absolute;width:100%;height:100%;opacity:.72}
+.coinGroup .moneda{font-size:58px}
 .mail,.openPage{margin:auto;background:#fffef1;border-radius:20px;padding:clamp(15px,3cqw,30px);font-size:1.12rem;max-width:680px;text-align:left;box-shadow:0 6px #dfc594}
 .mail{border:6px dashed #ff725f;text-align:center}
 .mail p,.openPage p{margin:10px 0}

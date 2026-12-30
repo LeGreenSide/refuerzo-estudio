@@ -93,7 +93,12 @@ for(let l=0;l<3;l++)for(let round=0;round<3;round++){
   const r={index,l,round,branch:[0,1]}
   trips[index].setup(r)
   assert(r.prompt)
-  if(index===5)assert.equal(r.target%r.coins[0],0)
+  if(index===5){
+   assert.deepEqual(Array.from(r.coins),l===0?[10,50,100]:[10,50,100,500])
+   for(const amount of [r.price,r.paid,r.target])assert.equal(amount%10,0)
+   assert(r.target>0)
+   assert.equal(r.target,l===2?1000-r.price:r.price)
+  }
   if(index===8||index===12){
    const cells=r.path||r.cells
    assert.equal(new Set(cells).size,cells.length)

@@ -1,19 +1,24 @@
 'use strict'
-// En la feria se puede pagar de varias maneras.
+// Monedas didácticas. El valor también se lee sin distinguir los metales.
+function moneda(n){
+ const rama='<path d="M47 91 Q6 80 12 39 M16 65 Q6 58 8 50 M16 65 Q23 61 19 51 M28 80 Q15 78 12 69 M28 80 Q32 72 26 66 M43 89 Q34 86 33 78" />'
+ return `<span class="moneda clp${n}"><svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5">${rama}<g transform="translate(100 0) scale(-1 1)">${rama}</g></svg><b>${n}</b><small>PESOS</small></span>`
+}
 trips[5]={
  setup(r){
-  r.coins=[[10,50,100],[10,50,100,500],[1,5,10,50,100,500]][r.l]
+  r.coins=r.l===0?[10,50,100]:[10,50,100,500]
   r.cash=[]
-  r.price=[randomInt(2,19)*10,randomInt(21,95)*10,randomInt(151,998)][r.l]
+  const [min,max]=[[2,19],[21,95],[15,99]][r.l]
+  r.price=randomInt(min,max)*10
   r.paid=r.l===2?1000:0
   r.target=r.paid?r.paid-r.price:r.price
   r.prompt=r.paid?`Te pagaron con 1000 pesos. Cuenta las monedas para dar el vuelto de una compra de ${r.price} pesos.`:`Elige monedas para pagar justo ${r.target} pesos en la feria.`
  },
  scene(r){
-  return `<div class="receipt"><span>${['🍒 Cerezas','🍐 Peras','🍇 Uvas'][r.round]}</span><b>$${r.price}</b>${r.paid?'Pago $1000':''}</div>
-  <div class="coins">${[...new Set(r.cash)].map(n=>tripBtn('$'+n+' × '+r.cash.filter(v=>v===n).length,'remove'+r.cash.indexOf(n),'coinGroup','aria-label="Quitar '+n+' pesos"')).join('')||'Aquí van tus monedas'}</div>
+  return `<div class="receipt"><span>${['🍒 Cerezas','🍐 Peras','🍇 Uvas'][r.round]}</span><b>$${r.price}</b>${r.paid?'Pago $1.000':''}</div>
+  <div class="coins">${[...new Set(r.cash)].map(n=>tripBtn(moneda(n)+' × '+r.cash.filter(v=>v===n).length,'remove'+r.cash.indexOf(n),'coinGroup','aria-label="Quitar una moneda de '+n+' pesos"')).join('')||'Aquí van tus monedas'}</div>
   <div class="counter">${r.paid?'Vuelto':'Total'} $${sum(r.cash)}</div>
-  ${strip(r.coins.map(n=>tripBtn('$'+n,n,'peso','draggable="true"')).join(''))}${strip(rewind()+tripBtn(r.paid?'Dar vuelto':'Pagar','pay','primary'))}`
+  ${strip(r.coins.map(n=>tripBtn(moneda(n),n,'peso','draggable="true" aria-label="Agregar '+n+' pesos"')).join(''))}${strip(rewind()+tripBtn(r.paid?'Dar vuelto':'Pagar','pay','primary'))}`
  },
  hint(r){
   const left=r.target-sum(r.cash)
@@ -32,7 +37,7 @@ trips[5]={
   if(v==='undo')r.cash.pop()
   else if(v.startsWith('remove'))r.cash.splice(+v.slice(6),1)
   else if(amount>=r.target)return retryTrip('Revisa el total antes de agregar más.')
-  else r.cash.push(+v)
+  else if(r.coins.includes(+v))r.cash.push(+v)
   tripMove(v,'coin')
  }
 }

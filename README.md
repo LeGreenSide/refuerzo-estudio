@@ -24,7 +24,7 @@ Cada partida tiene tres rondas, tres niveles a elegir, pistas y un tesoro por ni
 
 | Lugar | Cómo se juega |
 | --- | --- |
-| Feria | Paga con monedas o calcula el vuelto. Puedes retirar una moneda tocando el grupo que corresponde. |
+| Feria | Paga con monedas chilenas de $10, $50, $100 y $500 o calcula el vuelto de $1.000. Todos los montos son múltiplos de $10. Toca un grupo para retirar una moneda. |
 | Correo | Reconstruye las frases de una historia en tres cartas. |
 | Torre | Ajusta las agujas del reloj. En el nivel difícil calcula la hora de salida del tren. |
 | Estación | Construye una vía con las direcciones del boleto y observa el viaje del tren. |
