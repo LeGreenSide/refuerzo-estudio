@@ -102,7 +102,7 @@ const actions={
   switch(i){strokes=[];state.active=Number(i);kid=state.kids[i];save();go('home')},
   demoGuide(){guideLine(1,true)},previewWin(){stop();brass.currentTime=0;brass.volume=state.fxVolume*.77;brass.play().catch(()=>effect('win'))},
   test(){speak(`¡Hola, ${kid?.name||'explorador'}! ¿Vamos a jugar juntos? Tómate tu tiempo.`,true)},
-  daily(){beginArcade(dailyId()%5)},
+  daily(){beginArcade(dailyId()%arcadeTitles.length)},
   sources(){popup('Para las familias',`<p>Juegos de práctica para 3° básico en Chile. Cada asignatura tiene cuatro unidades. En Inglés seguimos la propuesta del Mineduc.</p>
     ${subjects.map((s,i)=>`<a href="https://www.curriculumnacional.cl/614/articles-${[18978,18962,18970,20716,20546][i]}_programa.pdf" target="_blank" rel="noopener">${s.name} · Programa en PDF</a>`).join('')}
     <p>Usen un apodo. Los perfiles, avances y creaciones se guardan en este navegador y son visibles para quien use el dispositivo. Borrar los datos del sitio los elimina.</p>
@@ -185,20 +185,20 @@ let initialLevel=0
 const topbar=(dest='home',level=true)=>`<div class="between top">${back(dest)}<div class="row">${level?levelPicker():''}${round('headphones','Escuchar página','listen')}${round('square','Detener lectura','stop')}</div></div>`
 function dailyId(){
  const date=new Date()
- return (date.getDate()+date.getMonth()*31)%20
+ return Math.floor(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000)
 }
 function home(){
  const daily=dailyId()
- return `<section class="hero"><div class="panel">
+ return `${kid?.zone?'':`<section class="hero"><div class="panel">
  <span class="tag">${icon('graduation-cap')} 3° básico</span>
  <h1>${kid?'¡Hola, '+nameHtml()+'!':'¡Hola, explorador!'}</h1>
  <p>${kid?'¿Qué aventura elegimos hoy?':'¿Cómo te llamas?'}</p>
  ${kid?`<div class="group">${button(icon('sparkles')+'Desafío del día','daily','primary')}${button(icon('user-round')+'Mi perfil','profiles','')}</div>`:nameForm()}
- </div>${round('headphones','Escuchar bienvenida','welcome','ear')}</section>
+ </div>${round('headphones','Escuchar bienvenida','welcome','ear')}</section>`}
  ${arcadeMenu()}
  <div class="section"><h2>${icon('compass')}Mis materias</h2></div>
  <div class="subjects">${subjects.map((s,i)=>button(`${art(i)}<span class="headline">${s.name}</span><span class="go">${kid?completed(i)+' de ':''}4 unidades ${icon('arrow-right')}</span>`,'subject:'+i,'subject s'+i)).join('')}</div>
- <div class="tiles">${[['books',6,'Club de lectura','Cuentos interactivos',1],['studio',7,'Taller creativo','Dibuja e inventa',3],['daily',5,'Desafío del día',arcadeTitles[daily%5],2]].map(([id,img,label,sub,color])=>button(`${art(img)}<span><span class="headline">${label}</span><small>${sub}</small></span>${icon('chevron-right','arrow')}`,id,'tile s'+color)).join('')}</div>`
+ <div class="tiles">${[['books',6,'Club de lectura','Cuentos interactivos',1],['studio',7,'Taller creativo','Dibuja e inventa',3],['daily',5,'Desafío del día',arcadeTitles[daily%arcadeTitles.length],2]].map(([id,img,label,sub,color])=>button(`${art(img)}<span><span class="headline">${label}</span><small>${sub}</small></span>${icon('chevron-right','arrow')}`,id,'tile s'+color)).join('')}</div>`
 }
 actions.welcome=()=>guideLine(kid?1:0,true)
 const completed=i=>subjects[i].units.filter((u,j)=>Object.keys(kid.done).some(key=>key.startsWith(`unit-${4*i+j}-`))).length
@@ -219,7 +219,7 @@ document.addEventListener('click',e=>{
  const el=e.target.closest('button[data-action]')
  if(el){
  const [key,arg]=el.dataset.action.split(':')
- if(!kid&&['books','studio','subject','daily','awards','arc'].includes(key)){
+ if(!kid&&['books','studio','subject','daily','awards','arc','travel'].includes(key)){
    afterName=el.dataset.action;askName();return
  }
  if(['hint','missionHint'].includes(key))effect('hint')

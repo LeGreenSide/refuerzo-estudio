@@ -6,7 +6,7 @@ function unitList(){
  return topbar()+`<div class="featured s${subject}">${picture(18+subject)}
  <div><small>${s.name} · ${levels[kid.level]}</small><h1>${missions[subject]}</h1><p>${nameHtml()}, ${['compra una brújula con tus monedas.','ordena las palabras para contar una historia.','navega entre las rocas y encuentra el cofre.','haz crecer una planta desde la semilla.','escucha en inglés y prepara la mochila.'][subject]}</p>
  <div class="group">${button(icon('play')+'Jugar ahora'+(kid.done['extra-'+subject+'-'+kid.level]?icon('star','star'):''),'mission','primary')}${subject===1?button('Elegir cuento','books','outline'):''}</div></div></div>
- ${button(crew(subject)+'<span>'+arcadeTitles[subject]+'</span>'+icon('play'),'arc:'+subject,'arcLink s'+subject)}
+ ${arcadeTitles.map((title,i)=>arcSubject(i)===subject?button(badgeArt(i)+'<span>'+title+'</span>'+icon('play'),'arc:'+i,'arcLink s'+subject):'').join('')}
  <div class="grid">${s.units.map((u,i)=>{
  const id=subject*4+i
  const play=(type,ic,t)=>button(icon(ic)+t+(kid.done[gameKey(id,type)]?icon('star','star'):''),type+':'+id,type==='start'?'primary':'outline')

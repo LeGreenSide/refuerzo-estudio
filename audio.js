@@ -81,6 +81,9 @@ function effect(type){
    node.connect(filter).connect(fxBus);node.start()
  }
  switch(type){
+  case 'bell':play(782,780,0,.83,.12);play(1569,1565,0,.55,.04);play(590,585,.32,1,.1);break
+  case 'camera':rustle(2700,.085);play(220,75,0,.07,.14,'triangle');play(380,90,.08,.06,.1,'triangle');break
+  case 'train':rustle(640,.17);play(102,55,0,.13,.17,'triangle');break
   case 'launch':rustle(320,.14);play(190,48,0,.28,.23,'triangle');play(560,1440,.035,.22,.08);break
   case 'pop':play(1020,210,0,.105,.14);play(340,770,.032,.11,.083);break
   case 'wind':rustle(490,.36);play(152,295,0,.36,.048,'triangle');break

@@ -1,34 +1,39 @@
 'use strict'
 const arcadeTitles=['Cañón de burbujas','Vuelo de sílabas','El mapa pirata','La cueva de luz','Chef a la carta']
-const mascots=[0,1,2,3,4]
+
 const treasureNames=['Cañón dorado','Avión del sur','Velero del tesoro','Cristal solar','Gorro de chef']
 const crew=(n,c='')=>`<span class="crew ${c}" aria-hidden="true" style="--pos:${n%3*50}% ${Math.floor(n/3)*50}%"></span>`
 const atPoint=(x,y)=>`left:${x}%;top:${y}%`
 const arcadeKey=(i,l)=>`arcade-${i}-${l}`
 function arcadeMenu(){
  const lvl=kid?.level??initialLevel
- return `<div class="section"><h2>${icon('gamepad-2')}¡A jugar!</h2>${levelPicker()}</div>
- <div class="arcCards">${arcadeTitles.map((title,i)=>button(`<span class="thumbnail view${i}">${crew(i)}</span><span class="headline">${title}</span><span class="arcSubject">${subjects[i].name} ${kid?.done[arcadeKey(i,lvl)]?icon('star','star'):icon('play')}</span>`,'arc:'+i,'arcTile s'+i)).join('')}</div>`
+ if(kid?.zone)return destination(kid.zone)
+ return `${travelMenu(0)}
+ <div class="arcCards">${arcadeTitles.slice(0,5).map((title,i)=>button(`<span class="thumbnail view${i}">${crew(i)}</span><span class="headline">${title}</span><span class="arcSubject">${subjects[i].name} ${kid?.done[arcadeKey(i,lvl)]?icon('star','star'):icon('play')}</span>`,'arc:'+i,'arcTile s'+i)).join('')}</div>`
 }
 function trophyShelf(){
  return `<section class="cabinet"><h2>Mis tesoros</h2><div class="arcCards">${treasureNames.map((name,i)=>{
    const earned=levels.filter((_,l)=>kid.done[arcadeKey(i,l)]).length
-   return button(`${crew(i)}<strong>${name}</strong><span>${earned} de 3 ${icon('star','star')}</span>`,'arc:'+i,'arcTile s'+i+(earned?'':' pending'))
+   return button(`${badgeArt(i)}<strong>${name}</strong><span>${earned} de 3 ${icon('star','star')}</span>`,'arc:'+i,'arcTile s'+arcSubject(i)+(earned?'':' pending'))
  }).join('')}</div></section>`
 }
 let run
 function beginArcade(i){
- subject=Number(i)
- run={index:subject,l:kid.level,round:0,goal:3,lock:false,finished:false}
- if(subject===1)run.words=shuffle(wordLists[kid.level]).slice(0,run.goal)
- if(subject===2)run.maps=shuffle(seaCharts[kid.level])
+ i=Number(i)
+ subject=arcSubject(i)
+ kid.zone=Math.floor(i/5)
+ save()
+ run={index:i,l:kid.level,round:0,goal:3,lock:false,finished:false}
+ if(i===1)run.words=shuffle(wordLists[kid.level]).slice(0,run.goal)
+ if(i===2)run.maps=shuffle(seaCharts[kid.level])
  nextArcadeRound()
 }
 function nextArcadeRound(){
  const r=run
  r.lock=false;r.won=false
  r.tip='';r.detail='';r.speech=null
- ;[bubbleSetup,planeSetup,sailSetup,lightSetup,cafeSetup][r.index](r)
+ const setup=[bubbleSetup,planeSetup,sailSetup,lightSetup,cafeSetup][r.index]||trips[r.index].setup
+ setup(r)
  go('arcade')
  sayRound()
 }
@@ -42,14 +47,15 @@ function arcadeScreen(){
  const r=run
  const top=`<div class="between top">${back('home','Juegos')}<div class="row">${button(icon('headphones')+'Escuchar','arcListen','soft')}${round('square','Detener','stop')}${r.finished||r.won?'':button(icon('lightbulb')+'Pista','arcHint','soft')}</div></div>`
  if(r.finished)return `<div class="narrow">${top}<section class="card center">${reward()}<h1>¡Lo lograste, ${nameHtml()}!</h1>
- <div class="loot">${crew(r.index)}<div><h2>${treasureNames[r.index]}</h2>${r.earned?'¡Nuevo tesoro en tu colección!':'¡Otra aventura completa!'} · ${levels[r.l]}</div></div>
- <div class="group">${button('Mis tesoros','awards','outline')}${button('Repetir','arc:'+r.index,'outline')}${button('Otro juego '+icon('arrow-right'),'arc:'+((r.index+1)%5),'primary')}</div></section></div>`
- return `<div class="arcWrap s${r.index}">${top}<div class="between arcTitle"><h1>${arcadeTitles[r.index]}</h1><span class="gems" aria-label="Ronda ${r.round+1} de 3">${levels[r.l]} ${range(r.goal).map(i=>icon('star',i<r.round+Number(r.won)?'star':'')).join('')}</span></div>
+ <div class="loot">${badgeArt(r.index)}<div><h2>${treasureNames[r.index]}</h2>${r.earned?'¡Nuevo tesoro en tu colección!':'¡Otra aventura completa!'} · ${levels[r.l]}</div></div>
+ <div class="group">${button('Mis tesoros','awards','outline')}${button('Repetir','arc:'+r.index,'outline')}${button('Otro juego '+icon('arrow-right'),'arc:'+((r.index+1)%arcadeTitles.length),'primary')}</div></section></div>`
+ return `<div class="arcWrap s${arcSubject(r.index)}">${top}<div class="between arcTitle"><h1>${arcadeTitles[r.index]}</h1><span class="gems" aria-label="Ronda ${r.round+1} de 3">${levels[r.l]} ${range(r.goal).map(i=>icon('star',i<r.round+Number(r.won)?'star':'')).join('')}</span></div>
  <div class="instruct">${r.prompt}</div>
  <section id="playSpace">${world(r)}</section>
  <div id="arcMsg" role="status">${r.tip}</div></div>`
 }
 function world(r){
+ if(r.index>=5)return tripBoard(r)
  return [bubbleScene,planeScene,sailScene,lightScene,cafeScene][r.index](r)
 }
 function redraw(focus){
@@ -90,6 +96,7 @@ function arcNext(){
 function arcHint(){
  if(run.lock)return
  effect('hint')
+ if(run.index>=5)return arcMsg(trips[run.index].hint(run))
  arcMsg([bubbleHint,planeHint,sailHint,lightHint,cafeHint][run.index](run))
 }
 const randomInt=(a,b)=>a+Math.floor(Math.random()*(b-a+1))

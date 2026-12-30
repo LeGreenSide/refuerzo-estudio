@@ -12,7 +12,7 @@ function sayNumber(n){
  return String(n).split('').map(x=>small[+x]).join(' ')
 }
 function spokenText(text){
- return text.toLowerCase().replaceAll('3°','tercero').replace(/(\d+)\s*([a-záéíóú]+)/g,'$1 $2').replaceAll('+',' más ').replaceAll('×',' por ').replaceAll('÷',' dividido por ').replaceAll('−',' menos ').replaceAll('___',' espacio ').replaceAll('=',' igual a ').replace(/\d+/g,n=>' '+sayNumber(+n)+' ').replace(/[^a-záéíóúñü ]/g,' ').replace(/\s+/g,' ').trim()
+ return text.toLowerCase().replace(/(\d+):(\d\d)/g,(_,h,m)=>h+(+m?' y '+Number(m):' en punto')).replace(/1\/(\d+)/g,(_,n)=>'un '+({2:'medio',3:'tercio',4:'cuarto',6:'sexto',8:'octavo',12:'doceavo'}[n]||n)).replaceAll('3°','tercero').replace(/(\d+)\s*([a-záéíóú]+)/g,'$1 $2').replaceAll('+',' más ').replaceAll('×',' por ').replaceAll('÷',' dividido por ').replaceAll('−',' menos ').replaceAll('___',' espacio ').replaceAll('=',' igual a ').replace(/\d+/g,n=>' '+sayNumber(+n)+' ').replace(/[^a-záéíóúñü ]/g,' ').replace(/\s+/g,' ').trim()
 }
 let voiceReady=false
 const phraseBuffers=new Map()

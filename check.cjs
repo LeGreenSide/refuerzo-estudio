@@ -80,5 +80,37 @@ assert.equal(choose().name,'Catalina')
 options.local=true
 assert.equal(choose(),undefined)
 console.log('Voces chilenas y migración de selección verificadas.')
+const zones=['viajes.js','ciudad.js','bosque.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')
+const {trips,arcadeTitles,treasureNames,pipeFlow,twistTube,tokenNames,combinations}=vm.runInNewContext(
+ games+'\n'+zones+'\n;({trips,arcadeTitles,treasureNames,pipeFlow,twistTube,tokenNames,combinations})',
+ {actions:{},main:{addEventListener(){}},pages:{},document:{addEventListener(){}}})
+assert.equal(arcadeTitles.length,15)
+assert.equal(treasureNames.length,15)
+const english=vm.runInNewContext(fs.readFileSync(__dirname+'/assets/english.js','utf8')+';englishClips')
+for(const name of tokenNames)assert(english[name],name)
+for(let l=0;l<3;l++)for(let round=0;round<3;round++){
+ for(let index=5;index<15;index++){
+  const r={index,l,round,branch:[0,1]}
+  trips[index].setup(r)
+  assert(r.prompt)
+  if(index===5)assert.equal(r.target%r.coins[0],0)
+  if(index===8||index===12){
+   const cells=r.path||r.cells
+   assert.equal(new Set(cells).size,cells.length)
+   for(const n of cells)assert(n>=0&&n<r.cols*(r.rows||r.cols))
+  }
+  if(index===11&&round===2)assert.equal(r.choices.filter(c=>c[2]).length,1)
+  if(index===12){
+   assert(pipeFlow(r)<r.cells.length)
+   for(let i=0;i<4*r.cells.length&&pipeFlow(r)<r.cells.length;i++){
+    const j=pipeFlow(r);r.pipes[j]=twistTube(r.pipes[j])
+   }
+   assert.equal(pipeFlow(r),r.cells.length)
+  }
+  if(index===13)assert(combinations(r).length)
+ }
+}
+console.log('Verificados los diez juegos de la ciudad y el bosque en los tres niveles.')
+
 
 

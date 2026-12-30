@@ -4,7 +4,11 @@
 
 Aplicación de refuerzo de verano para estudiantes que se preparan para 3° básico en Chile. Funciona como una SPA estática. Se puede abrir index.html directamente o servir esta carpeta con un servidor web. No se necesita una cuenta.
 
-## Cinco juegos en la portada
+## Tres zonas para explorar
+
+En Inicio, elige Isla, Ciudad o Bosque. Cada perfil recuerda la última zona visitada. El contador en cada destino muestra cuántos de sus cinco juegos se completaron en el nivel seleccionado. Los 15 juegos participan en el desafío del día.
+
+### Isla
 
 Cada partida tiene tres rondas, tres niveles a elegir, pistas y un tesoro por nivel. No hay cronómetro ni se pierden vidas.
 
@@ -16,10 +20,32 @@ Cada partida tiene tres rondas, tres niveles a elegir, pistas y un tesoro por ni
 | La cueva de luz | Gira los espejos para reflejar el rayo de luz hacia un cristal. |
 | Chef a la carta | Interpreta pedidos en inglés. Toca o arrastra los ingredientes sobre el mesón en el orden indicado. |
 
+### Ciudad Cordillera
+
+| Lugar | Cómo se juega |
+| --- | --- |
+| Feria | Paga con monedas o calcula el vuelto. Puedes retirar una moneda tocando el grupo que corresponde. |
+| Correo | Reconstruye las frases de una historia en tres cartas. |
+| Torre | Ajusta las agujas del reloj. En el nivel difícil calcula la hora de salida del tren. |
+| Estación | Construye una vía con las direcciones del boleto y observa el viaje del tren. |
+| Tienda | Escucha una lista de ropa en inglés y prepara una maleta. |
+
+### Bosque del Sur
+
+| Lugar | Cómo se juega |
+| --- | --- |
+| Colmena | Reparte gotas de miel en partes iguales. En los niveles medio y difícil puedes cambiar el tamaño de la cuchara. |
+| Biblioteca | Cada nivel propone un cuento diferente con dos decisiones y un desenlace que se resuelve combinando pistas. |
+| Huerto | Gira los tubos para regar una planta y descubre para qué sirven las raíces. |
+| Puente | Construye un puente de un entero con tablones de distintas fracciones. |
+| Refugio | Identifica seres vivos en inglés para completar un álbum de fotos. |
+
+Las monedas, las palabras del correo, las prendas y los tablones se pueden arrastrar o seleccionar con un toque o con el teclado. En los juegos de inglés, pulsa sobre cada palabra para escucharla de nuevo.
+
 ## Para las familias
 
 - Ingresa un apodo y elige un nivel. Para compartir el equipo usa la inicial del encabezado y «Nuevo perfil». La configuración de sonido y accesibilidad se comparte en el dispositivo.
-- Cada unidad tiene un desafío con pistas y un juego de parejas y un desafío de memoria con cartas que puedes destapar. Los niveles cambian la cantidad de opciones y los retos. En Matemática también cambian los números. Hay un minijuego adicional por materia.
+- Cada unidad tiene un desafío con pistas y un juego de parejas y un desafío de memoria con cartas que puedes destapar. Los niveles cambian la cantidad de opciones y los retos. En Matemática también cambian los números. Hay misiones y juegos adicionales por materia.
 - Una estrella indica que se completó una actividad en un nivel. En la portada se cuenta una unidad al terminar al menos una actividad de esa unidad. Se puede repetir sin perder avances.
 - En Lectura, cada cuento tiene tres escenas ilustradas, dos rutas, un objeto para encontrar y un juego para ordenar la historia. La opción «Mostrar dónde» señala el objeto. Para trabajar la fluidez, prueba escuchar un párrafo, leerlo por turnos y conversar sobre las pistas del texto. «Una frase a la vez» permite acotar el campo de lectura. El ritmo visual es orientativo. La medición opcional estima palabras por minuto con el tiempo declarado. No hay micrófono, evaluación de pronunciación ni metas obligatorias.
 - En Crear puedes diseñar preguntas, escribir un cuento por partes o dibujar. Guarda el dibujo antes de salir y descárgalo como PNG para conservar una copia. No ingreses datos personales ni privados.
@@ -56,6 +82,7 @@ Editar los archivos JS y CSS y recargar. Ejecutar `node check.cjs` para comproba
 - content.js y books.js contienen actividades y textos.
 - app.js controla la navegación, perfiles, ajustes y audio. chile.js implementa la opción descargable.
 - arcade.js, lab.js y arcade.css contienen las cinco aventuras. Las ilustraciones se encuentran en assets/land.css y assets/crew.css.
+- viajes.js conecta los mapas con las actividades de ciudad.js y bosque.js. Los estilos están en viajes.css y las ilustraciones en assets/ciudad.css, assets/bosque.css y assets/fichas.css.
 - games.js, missions.js, memory.js, explore.js, reader.js y studio.js contienen las pantallas de juego, práctica lectora y creación.
 - audio.js gestiona la narradora, los efectos y los premios. assets/sonidos.js contiene los clips. Los archivos CSS de libroA, libroB e islas contienen las ilustraciones de las escenas.
 - assets/local.css incluye las ilustraciones y las fuentes Nunito y Baloo 2 para uso sin conexión. Los iconos proceden de Lucide. Ver [licencias](assets/licenses.txt).
