@@ -6,6 +6,7 @@ function unitList(){
  return topbar()+`<div class="featured s${subject}">${picture(18+subject)}
  <div><small>${s.name} · ${levels[kid.level]}</small><h1>${missions[subject]}</h1><p>${nameHtml()}, ${['compra una brújula con tus monedas.','ordena las palabras para contar una historia.','navega entre las rocas y encuentra el cofre.','haz crecer una planta desde la semilla.','escucha en inglés y prepara la mochila.'][subject]}</p>
  <div class="group">${button(icon('play')+'Jugar ahora'+(kid.done['extra-'+subject+'-'+kid.level]?icon('star','star'):''),'mission','primary')}${subject===1?button('Elegir cuento','books','outline'):''}</div></div></div>
+ ${button(crew(subject)+'<span>'+arcadeTitles[subject]+'</span>'+icon('play'),'arc:'+subject,'arcLink s'+subject)}
  <div class="grid">${s.units.map((u,i)=>{
  const id=subject*4+i
  const play=(type,ic,t)=>button(icon(ic)+t+(kid.done[gameKey(id,type)]?icon('star','star'):''),type+':'+id,type==='start'?'primary':'outline')
@@ -161,7 +162,7 @@ Object.assign(actions,{
 })
 function awards(){
  return topbar('home',false)+`<div class="band s2">${art(5)}<div><h1>${nameHtml()}, tienes ${winCount()} ${winCount()===1?'estrella':'estrellas'}</h1><p>Gana una por cada juego que completes en un nivel nuevo.</p></div></div>
- <div class="grid">${subjects.map((s,i)=>`<section class="card s${i}"><h2>${s.name}</h2>${s.units.map((u,j)=>{
+ ${trophyShelf()}<div class="grid">${subjects.map((s,i)=>`<section class="card s${i}"><h2>${s.name}</h2>${s.units.map((u,j)=>{
  const total=Object.keys(kid.done).filter(k=>k.startsWith('unit-'+(i*4+j)+'-')).length
  return `<div class="between"><span>${u.name}</span><span>${icon('star','star')} ${total}/9</span></div>`
  }).join('')}<div class="between">${missions[i]}<span>${icon('star','star')} ${levels.filter((_,l)=>kid.done['extra-'+i+'-'+l]).length}/3</span></div>${button('Jugar','subject:'+i,'soft')}</section>`).join('')}

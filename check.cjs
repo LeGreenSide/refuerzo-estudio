@@ -40,3 +40,45 @@ const clips=vm.runInNewContext(fs.readFileSync(__dirname+'/assets/sonidos.js','u
 assert.equal(clips.length,18)
 assert(clips.every(x=>x.startsWith('data:audio/mpeg;base64,')&&x.length>10000))
 console.log('Verificación correcta de 20 unidades, lecturas, escenas, clips y números para voz.')
+const games = ['content.js','arcade.js','lab.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')
+const sim=vm.runInNewContext(games+';({seaCharts,sailSetup,routeStep,seaNeighbor,lightSetup,traceLight,bubbleSetup,combinations})',
+ {actions:{},pages:{},document:{addEventListener(){}}})
+for(let l=0;l<3;l++)for(let round=0;round<3;round++){
+ const r={l,round,maps:sim.seaCharts[l]}
+ sim.sailSetup(r)
+ for(let i=0;i<60&&r.waypoints.length;i++){
+   const dir=sim.routeStep(r)
+   assert(Number.isInteger(dir),'No existe ruta al puerto')
+   r.boat=sim.seaNeighbor(r,r.boat,dir)
+   if(r.water[r.boat]===r.waypoints[0])r.waypoints.shift()
+ }
+ assert.equal(r.waypoints.length,0)
+ sim.lightSetup(r)
+ assert(!sim.traceLight(r).hit)
+ let solved=false
+ for(let mask=0;mask<2**r.mirrors.length;mask++){
+   r.mirrors.forEach((m,j)=>m.tilt=(mask>>j)&1?1:-1)
+   if(sim.traceLight(r).hit)solved=true
+ }
+ assert(solved,'El cristal es inalcanzable')
+ for(let i=0;i<30;i++){
+   sim.bubbleSetup(r)
+   assert(sim.combinations(r).length)
+ }
+}
+console.log('Tableros de luz, navegación y cálculo verificados.')
+const voices = vm.runInNewContext(fs.readFileSync(__dirname+'/assets/voces-cl.js','utf8')+';chileClips')
+assert.equal(voices.length,17)
+assert(voices.every(v=>v.startsWith('data:audio/mpeg;base64,')&&v.length>2500))
+const source=fs.readFileSync(__dirname+'/app.js','utf8')
+const list=[{lang:'es-ES',name:'Microsoft Helena',localService:true}]
+const options={voiceName:'Microsoft Helena'}
+const choose=vm.runInNewContext(source.slice(source.indexOf('function voices('),source.indexOf('let speechId'))+';bestVoice',{state:options,synth:{getVoices:()=>list}})
+assert.equal(choose(),undefined)
+list.push({lang:'es-CL',name:'Lorenzo'},{lang:'es_CL',name:'Catalina'})
+assert.equal(choose().name,'Catalina')
+options.local=true
+assert.equal(choose(),undefined)
+console.log('Voces chilenas y migración de selección verificadas.')
+
+

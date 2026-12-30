@@ -10,9 +10,15 @@ const back=(dest='home',label='Volver')=>button(icon('chevron-left')+label,dest,
 const levels=['Fácil','Medio','Difícil']
 const key='isla-curiosa-v1'
 const newKid=name=>({name,level:0,done:{},library:{},works:[],draft:{}})
-let state={kids:[],active:0,voice:true,effects:true,local:false,rate:.95,calm:false,large:false,voiceName:'',fxVolume:.52,guideVoice:true}
+let state={kids:[],active:0,voice:true,effects:true,local:false,rate:.95,calm:false,large:false,voiceName:'',fxVolume:.52,guideVoice:false}
 function warn(msg){$('#notice').textContent=msg}
 try{Object.assign(state,JSON.parse(localStorage.getItem(key)))}catch{warn('No se pudo abrir el progreso en este navegador.')}
+// Las preferencias antiguas podían elegir una voz de España incluso en modo automático.
+if(!state.chileOnly){
+ state.chileOnly=true
+ state.voiceName=''
+ state.guideVoice=false
+}
 let kid=state.kids[state.active],page='home',subject=0,afterName='home'
 const nameHtml=()=>esc(kid?.name||'')
 function save(){
@@ -23,46 +29,50 @@ const winCount=()=>Object.keys(kid?.done||{}).length
 let ctx
 const synth=window.speechSynthesis
 function voices(lang='es'){
-  const score=v=>(/^es[-_]cl/i.test(v.lang)?100:0)+(/catalina/i.test(v.name)?45:0)+(/natural|neural|premium|enhanced|google/i.test(v.name)?38:0)+(/sabina|elvira|paulina|monica|dalia|samantha|aria|helena|mónica|lucia|female|sofia/i.test(v.name)?12:0)+(/es-(MX|AR)|en-US/i.test(v.lang)?6:0)
-  return (synth?.getVoices()||[]).filter(v=>v.lang.toLowerCase().startsWith(lang)&&(!state.local||v.localService)).sort((a,b)=>score(b)-score(a))
+  const score=v=>(/catalina/i.test(v.name)?8:0)+(/natural|neural|premium|enhanced/i.test(v.name)?4:0)+(/en-US/i.test(v.lang)?1:0)
+  const region=lang==='es'?/^es[-_]CL(?:$|[-_])/i:/^en(?:$|[-_])/i
+  return (synth?.getVoices()||[]).filter(v=>region.test(v.lang)&&(!state.local||v.localService)).sort((a,b)=>score(b)-score(a))
 }
 function bestVoice(lang='es'){
   const all=voices(lang)
   return all.find(v=>v.name===state.voiceName)||all[0]
 }
 let speechId=0
-function stop(){speechId++;quiet();clearTimeout(readingTimer);if(playing){playing.onended=null;playing.stop();playing=null}synth?.cancel();document.querySelectorAll('.reading').forEach(e=>e.classList.remove('reading'))}
+function stop(){speechId++;voiceStatus('');quiet();clearTimeout(readingTimer);if(playing){playing.onended=null;playing.stop();playing=null}synth?.cancel();document.querySelectorAll('.reading').forEach(e=>e.classList.remove('reading'))}
 function speak(parts,manual=false){
   stop()
   if(!manual&&!state.voice)return
-  if(!synth&&!state.chilean){warn('Este navegador no tiene lectura en voz alta. Prueba con Microsoft Edge.');return}
   const id=speechId,queue=[].concat(parts)
   function next(){
     if(id!==speechId||!queue.length)return
     const piece=queue.shift()
     const {text,lang='es',el}=typeof piece==='string'?{text:piece}:piece
     if(!text?.trim())return next()
-    if(lang==='es'&&text.length>140){
+    if(lang==='es'&&text.length>65){
       const parts=text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)
       if(parts?.length>1){queue.unshift(...parts.map(t=>({text:t,lang,el})));return next()}
     }
-    if(state.chilean&&lang==='es'){
+    const voice=bestVoice(lang)
+    if(lang==='es'&&(state.chilean||!voice)){
       const sections=text.match(/.{1,130}(?:\s|$)|.{1,130}/g)
       if(sections.length>1)queue.unshift(...sections.slice(1).map(text=>({text,lang,el})))
       const part={text:sections[0],el}
-      return speakChilean(part,id,next,()=>{queue.unshift(part);next()})
+      return speakChilean(part,id,next)
     }
-    if(!synth){warn('No se encontró una voz para este idioma.');return}
-    const voice=bestVoice(lang)
-    if(!voice&&state.local){warn('Necesitas instalar una voz local para este idioma o desmarcar «Solo voces del dispositivo».');return}
+    if(lang==='en'&&!voice)return englishAudio(text,id,next)
     const u=new SpeechSynthesisUtterance(text.replaceAll('×',' por ').replaceAll('÷',' dividido por ').replaceAll('−',' menos ').replaceAll('___',' espacio '))
-    if(voice)u.voice=voice
-    u.lang=voice?.lang||(lang==='en'?'en-US':'es-CL')
+    u.voice=voice
+    u.lang=voice.lang
     u.rate=state.rate
     if(voice?.localService)u.pitch=1.04
     u.onstart=()=>{if(id===speechId)el?.classList.add('reading')}
     u.onend=()=>{el?.classList.remove('reading');next()}
-    u.onerror=e=>{el?.classList.remove('reading');if(id===speechId&&!['canceled','interrupted'].includes(e.error))warn('No pude leer con esa voz. Prueba otra en Ajustes.')}
+    u.onerror=e=>{
+      el?.classList.remove('reading')
+      if(id!==speechId||['canceled','interrupted'].includes(e.error))return
+      if(lang==='es')speakChilean({text,el},id,next)
+      else englishAudio(text,id,next)
+    }
     synth.speak(u)
   }
   next()
@@ -92,7 +102,7 @@ const actions={
   switch(i){strokes=[];state.active=Number(i);kid=state.kids[i];save();go('home')},
   demoGuide(){guideLine(1,true)},previewWin(){stop();brass.currentTime=0;brass.volume=state.fxVolume*.77;brass.play().catch(()=>effect('win'))},
   test(){speak(`¡Hola, ${kid?.name||'explorador'}! ¿Vamos a jugar juntos? Tómate tu tiempo.`,true)},
-  daily(){startGame(dailyId())},
+  daily(){beginArcade(dailyId()%5)},
   sources(){popup('Para las familias',`<p>Juegos de práctica para 3° básico en Chile. Cada asignatura tiene cuatro unidades. En Inglés seguimos la propuesta del Mineduc.</p>
     ${subjects.map((s,i)=>`<a href="https://www.curriculumnacional.cl/614/articles-${[18978,18962,18970,20716,20546][i]}_programa.pdf" target="_blank" rel="noopener">${s.name} · Programa en PDF</a>`).join('')}
     <p>Usen un apodo. Los perfiles, avances y creaciones se guardan en este navegador y son visibles para quien use el dispositivo. Borrar los datos del sitio los elimina.</p>
@@ -119,26 +129,25 @@ function updateVoiceList(){
  const select=$('#voice')
  if(!select)return
  const all=voices(),auto=all[0]
- select.innerHTML=[['','Automática'+(auto?' · '+auto.name:'')],...all.map(v=>[v.name,v.name+' · '+v.lang])].map(([v,t])=>`<option value="${esc(v)}" ${state.voiceName===v?'selected':''}>${esc(t)}</option>`).join('')
- $('#voiceInfo').textContent=all.some(v=>/^es[-_]cl/i.test(v.lang))?'Hay una voz de Chile disponible.':'Sin voz chilena detectada. Prueba Edge con conexión a internet o selecciona otra voz en español.'
+ const selected=state.chilean?'mms':bestVoice()?.name===state.voiceName?state.voiceName:''
+ select.innerHTML=[['','Chile · Automática'],['mms','Chile · MMS en el dispositivo'],...all.map(v=>[v.name,v.name])].map(([v,t])=>`<option value="${esc(v)}" ${selected===v?'selected':''}>${esc(t)}</option>`).join('')
+ $('#voiceInfo').textContent='Voz de lectura · '+(!state.chilean&&auto?bestVoice().name:'MMS Chile, masculina. Los saludos y premios ya están listos. La primera lectura necesita conexión.')
 }
 synth?.addEventListener('voiceschanged',updateVoiceList)
 function settings(){
  const toggle=(id,label)=>`<label class="between">${label}<input type="checkbox" data-pref="${id}" ${state[id]?'checked':''}></label>`
- popup('Ajustes',`${toggle('voice','Narración automática')}${toggle('guideVoice','Narradora en juegos y premios')}
- <div class="row">${button(icon('volume-2')+'Oír a la narradora','demoGuide','soft')}${button('Detener','stop','flat')}</div>
- <small>Los saludos y premios usan una grabación. Los cuentos, nombres y preguntas usan la voz de lectura.</small>
+ popup('Ajustes',`${toggle('voice','Narración automática')}
+ <label>Español de Chile<select id="voice" data-pref="voiceName"></select></label><small id="voiceInfo"></small>
+ <div class="row">${button(icon('volume-2')+'Probar voz','test','soft')}${button('Detener','stop','flat')}</div>
+ <div id="voiceStatus" role="status" class="small"></div>
+ <label class="between">Velocidad <input aria-label="Velocidad" type="range" min=".75" max="1.15" step=".05" value="${state.rate}" data-pref="rate"></label>
+ ${toggle('local','Solo voces del dispositivo')}
+ <small>Automática prefiere una voz chilena del navegador. Si falta, se descarga <a href="https://huggingface.co/ylacombe/mms-spa-finetuned-chilean-monospeaker" target="_blank" rel="noopener">MMS Chile</a> y el motor de lectura. Este modelo gratuito para uso no comercial procesa el texto en el equipo. Las voces en línea del navegador pueden enviar lo leído al proveedor.</small>
  ${toggle('effects','Efectos y fanfarrias')}
  <label class="between">Volumen de efectos<input type="range" data-pref="fxVolume" min="0" max="1" step=".05" value="${state.fxVolume}"></label>
  ${button(icon('trophy')+'Probar fanfarria','previewWin','outline','id="previewWin" '+(state.effects?'':'disabled'))}
- <label>Voz del navegador en español<select id="voice" data-pref="voiceName"></select></label><small id="voiceInfo"></small>
- <div class="stack"><strong>Voz chilena en el dispositivo</strong>
- <small id="modelInfo">${state.chilean?'Activa. Se usa en español en lugar de la voz del navegador.':'Opcional · Voz masculina gratuita para uso no comercial. Descarga el modelo desde Hugging Face y su motor desde jsDelivr. Se procesa en tu equipo.'} <a href="https://huggingface.co/ylacombe/mms-spa-finetuned-chilean-monospeaker" target="_blank" rel="noopener">MMS Chile</a></small>
- ${button(state.chilean?'Usar voz del navegador':'Descargar y usar voz chilena','install','soft','id="install"')}</div>
- <small>Las voces en línea pueden enviar lo leído al proveedor del navegador.</small>
- ${toggle('local','Solo voces del dispositivo')}
- <label class="between">Velocidad <input aria-label="Velocidad" type="range" min=".65" max="1.15" step=".05" value="${state.rate}" data-pref="rate"></label>
- <div class="row">${button(icon('volume-2')+'Probar voz','test','soft')}${button('Detener','stop','flat')}</div>
+ ${toggle('guideVoice','Usar voz anterior en saludos y premios')}
+ <small>Las grabaciones originales tienen un acento diferente. Déjalas apagadas para escuchar la voz de Chile en todo el juego.</small>
  ${toggle('large','Letra grande')}${toggle('calm','Modo tranquilo')}
  <small>El modo tranquilo reduce las ilustraciones, quita el movimiento y apaga los efectos. Puedes volver a activarlos.</small>
  ${button('Listo','close','primary')}`)
@@ -152,14 +161,18 @@ modal.onchange=e=>{
  if(k==='calm'&&t.checked){state.effects=false;$('[data-pref=effects]').checked=false}
  $('#previewWin').disabled=!state.effects
  if(k==='fxVolume')effect('coin')
- if(k==='voiceName'&&state.chilean){state.chilean=false;settings()}
+ if(k==='voiceName'){
+   state.chilean=t.value==='mms'
+   if(state.chilean)state.voiceName=''
+   updateVoiceList()
+ }
  if(k==='local'){state.voiceName='';updateVoiceList()}
  save();drawHeader()
 }
 function drawHeader(){
  document.documentElement.classList.toggle('large',!!state.large)
  document.body.classList.toggle('calm',!!state.calm)
- const active=({memory:'home',mission:'home',subject:'home',game:game?.book!=null?'books':game?.custom?'studio':'home',tale:'books',reader:'books',draw:'studio',write:'studio',make:'studio'})[page]||page
+ const active=({arcade:'home',memory:'home',mission:'home',subject:'home',game:game?.book!=null?'books':game?.custom?'studio':'home',tale:'books',reader:'books',draw:'studio',write:'studio',make:'studio'})[page]||page
  header.innerHTML=`<div class="wrap">
  ${button(art(8)+'<span>Isla <em>Curiosa</em></span>','home','brand')}
  <nav aria-label="Principal">${[['home','house','Inicio'],['books','book-open','Lectura'],['studio','palette','Crear'],['awards','trophy','Logros']].map(([id,ic,t])=>button(icon(ic)+t,id,id===active?'active':'',id===active?'aria-current="page"':'')).join('')}</nav>
@@ -182,9 +195,10 @@ function home(){
  <p>${kid?'¿Qué aventura elegimos hoy?':'¿Cómo te llamas?'}</p>
  ${kid?`<div class="group">${button(icon('sparkles')+'Desafío del día','daily','primary')}${button(icon('user-round')+'Mi perfil','profiles','')}</div>`:nameForm()}
  </div>${round('headphones','Escuchar bienvenida','welcome','ear')}</section>
- <div class="section"><h2>${icon('compass')}Mis materias</h2>${levelPicker()}</div>
+ ${arcadeMenu()}
+ <div class="section"><h2>${icon('compass')}Mis materias</h2></div>
  <div class="subjects">${subjects.map((s,i)=>button(`${art(i)}<span class="headline">${s.name}</span><span class="go">${kid?completed(i)+' de ':''}4 unidades ${icon('arrow-right')}</span>`,'subject:'+i,'subject s'+i)).join('')}</div>
- <div class="tiles">${[['books',6,'Club de lectura','Cuentos interactivos',1],['studio',7,'Taller creativo','Dibuja e inventa',3],['daily',5,'Desafío del día',units[daily].name,2]].map(([id,img,label,sub,color])=>button(`${art(img)}<span><span class="headline">${label}</span><small>${sub}</small></span>${icon('chevron-right','arrow')}`,id,'tile s'+color)).join('')}</div>`
+ <div class="tiles">${[['books',6,'Club de lectura','Cuentos interactivos',1],['studio',7,'Taller creativo','Dibuja e inventa',3],['daily',5,'Desafío del día',arcadeTitles[daily%5],2]].map(([id,img,label,sub,color])=>button(`${art(img)}<span><span class="headline">${label}</span><small>${sub}</small></span>${icon('chevron-right','arrow')}`,id,'tile s'+color)).join('')}</div>`
 }
 actions.welcome=()=>guideLine(kid?1:0,true)
 const completed=i=>subjects[i].units.filter((u,j)=>Object.keys(kid.done).some(key=>key.startsWith(`unit-${4*i+j}-`))).length
@@ -205,7 +219,7 @@ document.addEventListener('click',e=>{
  const el=e.target.closest('button[data-action]')
  if(el){
  const [key,arg]=el.dataset.action.split(':')
- if(!kid&&['books','studio','subject','daily','awards'].includes(key)){
+ if(!kid&&['books','studio','subject','daily','awards','arc'].includes(key)){
    afterName=el.dataset.action;askName();return
  }
  if(['hint','missionHint'].includes(key))effect('hint')

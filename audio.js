@@ -1,5 +1,5 @@
 'use strict'
-// Las frases fijas se reproducen localmente. Las lecturas libres siguen usando el sintetizador.
+// Los saludos y premios en español chileno se pueden reproducir sin esperar la descarga de MMS.
 const guideWords=['¡Hola! ¿Cómo te llamas? Escribe tu nombre y vamos a jugar.',
 '¡Qué bueno que llegaste! Elige tu próxima aventura.','¡Eso es!','¡Súper bien!','¡Lo descubriste!','¡Qué buena idea!',
 '¡Encontraste la pareja!','¡Lo lograste! Mira cómo brilla tu estrella.','¡Misión cumplida! ¿Jugamos otra vez?',
@@ -13,15 +13,32 @@ function quiet(){
  player.pause();player.onended=null
  brass.pause()
 }
+function englishAudio(text,id,next){
+ const phrase=text.toLowerCase().replaceAll('___',' blank ').replaceAll('’',"'")
+ const key=phrase.replace(/[^a-z' ]/g,' ').replace(/\s+/g,' ').trim()
+ const pieces=Object.hasOwn(englishClips,key)?[key]:phrase.split(/[.,!?]/).map(x=>x.trim()).filter(Boolean)
+ function play(){
+  if(id!==speechId)return
+  if(!pieces.length){player.onended=null;next();return}
+  const label=pieces.shift()
+  if(!Object.hasOwn(englishClips,label))return play()
+  player.src=englishClips[label]
+  player.playbackRate=state.rate
+  player.volume=.93
+  player.onended=play
+  player.play().catch(()=>{if(id===speechId)play()})
+ }
+ play()
+}
 function guideVoice(index,manual=false){
  if(!manual&&!state.voice)return
- if(!state.guideVoice)return speak(guideWords[index],manual)
+ if(!state.guideVoice&&!state.chilean&&bestVoice())return speak(chilePhrases[index],manual)
  const token=speechId
- player.src=recordings[index]
+ player.src=state.guideVoice?recordings[index]:chileClips[index]
  player.playbackRate=Math.max(.8,Math.min(1.13,state.rate+.05))
  player.volume=.95
  player.play().catch(e=>{
-   if(e.name!=='AbortError'&&token===speechId)speak(guideWords[index],true)
+   if(e.name!=='AbortError'&&token===speechId)speak(state.guideVoice?guideWords[index]:chilePhrases[index],true)
  })
 }
 function guideLine(index,manual=false){stop();guideVoice(index,manual)}
@@ -64,6 +81,9 @@ function effect(type){
    node.connect(filter).connect(fxBus);node.start()
  }
  switch(type){
+  case 'launch':rustle(320,.14);play(190,48,0,.28,.23,'triangle');play(560,1440,.035,.22,.08);break
+  case 'pop':play(1020,210,0,.105,.14);play(340,770,.032,.11,.083);break
+  case 'wind':rustle(490,.36);play(152,295,0,.36,.048,'triangle');break
   case 'ok':chime([659,831,988]);break
   case 'win':chime([523,659,784,1047,1318],.11);break
   case 'try':play(350,260,0,.23,.09);break

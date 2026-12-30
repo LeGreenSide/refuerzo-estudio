@@ -4,6 +4,18 @@
 
 Aplicación de refuerzo de verano para estudiantes que se preparan para 3° básico en Chile. Funciona como una SPA estática. Se puede abrir index.html directamente o servir esta carpeta con un servidor web. No se necesita una cuenta.
 
+## Cinco juegos en la portada
+
+Cada partida tiene tres rondas, tres niveles a elegir, pistas y un tesoro por nivel. No hay cronómetro ni se pierden vidas.
+
+| Juego | Cómo se juega |
+| --- | --- |
+| Cañón de burbujas | Toca las burbujas para llegar a la suma exacta. Deshaz un disparo para cambiar de estrategia. |
+| Vuelo de sílabas | Toca las nubes o usa las flechas del teclado para formar palabras. |
+| El mapa pirata | Navega por la cuadrícula con el teclado o los botones de dirección. Sigue las coordenadas y evita los arrecifes. |
+| La cueva de luz | Gira los espejos para reflejar el rayo de luz hacia un cristal. |
+| Chef a la carta | Interpreta pedidos en inglés. Toca o arrastra los ingredientes sobre el mesón en el orden indicado. |
+
 ## Para las familias
 
 - Ingresa un apodo y elige un nivel. Para compartir el equipo usa la inicial del encabezado y «Nuevo perfil». La configuración de sonido y accesibilidad se comparte en el dispositivo.
@@ -31,11 +43,11 @@ Se consultaron las lecturas sugeridas en el programa de Lenguaje. Las versiones 
 
 Los datos de progreso, nombres, textos y dibujos están en localStorage del navegador actual. No se sincronizan entre equipos ni con GitHub. Quien use el mismo navegador puede acceder a los perfiles. Si se limpia el almacenamiento se pierden. La navegación privada y las cuotas del navegador pueden limitar el guardado. El sitio no usa analítica propia.
 
-La narradora de las bienvenidas, ayudas y celebraciones usa frases pregrabadas con Sound. No contienen datos de estudiantes. En Ajustes se puede probar la voz y la fanfarria por separado. El control de volumen solo cambia los efectos. El modo tranquilo desactiva las animaciones y silencia los efectos.
+Los saludos y premios usan una voz chilena del navegador o clips preparados con MMS Chile. Los 17 clips en assets/voces-cl.js se sintetizaron con el modelo de ylacombe citado a continuación y se ajustó el ritmo. En Ajustes se pueden volver a activar las antiguas grabaciones de Sound para premios y saludos. No contienen datos de estudiantes. En Ajustes se puede probar la voz y la fanfarria por separado. El control de volumen solo cambia los efectos. El modo tranquilo desactiva las animaciones y silencia los efectos.
 
-Para la narración dinámica de cuentos, instrucciones y nombres la aplicación prioriza [Microsoft Catalina, español de Chile](https://learn.microsoft.com/es-es/azure/ai-services/speech-service/language-support?tabs=tts) cuando el navegador la incluye en Web Speech. En otros casos elige una voz disponible. Los ejemplos de Inglés usan la voz inglesa del navegador. Las voces en línea pueden enviar al proveedor el texto que se lee, incluido el apodo. Para restringir la narración del sistema a voces locales, activa «Solo voces del dispositivo». La disponibilidad y la calidad dependen del navegador, sistema operativo e idioma instalado.
+Para la narración dinámica de cuentos, instrucciones y nombres la aplicación prioriza [Microsoft Catalina, español de Chile](https://learn.microsoft.com/es-es/azure/ai-services/speech-service/language-support?tabs=tts) cuando el navegador la incluye en Web Speech. La selección automática de español usa exclusivamente voces es-CL. Si el navegador no las ofrece, la aplicación recurre a MMS Chile. Si falla la descarga, los textos permanecen en pantalla. Los ejemplos de Inglés usan la voz inglesa del navegador. Para equipos sin ella, assets/english.js incluye clips de vocabulario y frases del juego sintetizados con [Piper en_US-ljspeech-medium](https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/ljspeech/medium/MODEL_CARD). Las voces en línea pueden enviar al proveedor el texto que se lee, incluido el apodo. Para restringir la narración del sistema a voces locales, activa «Solo voces del dispositivo». La disponibilidad y la calidad dependen del navegador, sistema operativo e idioma instalado.
 
-En Ajustes se puede descargar voluntariamente una voz alternativa masculina de Chile. Usa el [modelo MMS en español chileno de ylacombe](https://huggingface.co/ylacombe/mms-spa-finetuned-chilean-monospeaker), bajo [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), para fines no comerciales. Se carga en el navegador con [Transformers.js](https://github.com/huggingface/transformers.js) desde jsDelivr y Hugging Face. El modelo no se distribuye en este repositorio. Los proveedores reciben peticiones de descarga. La síntesis se realiza en el dispositivo y puede tardar o tener errores de pronunciación. Se necesita conexión para la descarga inicial y para reponer archivos si se borra la caché. No hay claves de API ni créditos de voz. La fanfarria es original, generada con Sound. Los demás efectos se sintetizan con Web Audio.
+La alternativa integrada es una voz masculina de Chile. Usa el [modelo MMS en español chileno de ylacombe](https://huggingface.co/ylacombe/mms-spa-finetuned-chilean-monospeaker), bajo [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), para fines no comerciales. Se carga en el navegador con [Transformers.js](https://github.com/huggingface/transformers.js) desde jsDelivr y Hugging Face. El modelo no se distribuye en este repositorio. Los proveedores reciben peticiones de descarga. Para no congelar los juegos, la síntesis de los textos se realiza en segundo plano con un Web Worker. Puede tardar o tener errores de pronunciación. Se necesita conexión para la descarga inicial y para reponer archivos si se borra la caché. No hay claves de API ni créditos de voz. La fanfarria es original, generada con Sound. Los demás efectos se sintetizan con Web Audio.
 
 ## Desarrollo
 
@@ -43,6 +55,7 @@ Editar los archivos JS y CSS y recargar. Ejecutar `node check.cjs` para comproba
 
 - content.js y books.js contienen actividades y textos.
 - app.js controla la navegación, perfiles, ajustes y audio. chile.js implementa la opción descargable.
+- arcade.js, lab.js y arcade.css contienen las cinco aventuras. Las ilustraciones se encuentran en assets/land.css y assets/crew.css.
 - games.js, missions.js, memory.js, explore.js, reader.js y studio.js contienen las pantallas de juego, práctica lectora y creación.
 - audio.js gestiona la narradora, los efectos y los premios. assets/sonidos.js contiene los clips. Los archivos CSS de libroA, libroB e islas contienen las ilustraciones de las escenas.
 - assets/local.css incluye las ilustraciones y las fuentes Nunito y Baloo 2 para uso sin conexión. Los iconos proceden de Lucide. Ver [licencias](assets/licenses.txt).
