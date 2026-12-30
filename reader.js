@@ -5,13 +5,17 @@ const sentences=()=>passage().match(/[^.!?]+[.!?]+[ \n]*/g)||[passage()]
 const words=s=>s.trim().split(/\s+/).length
 const readingKey=()=>bookId+'-'+kid.level
 function shelf(){
- return topbar()+`<div class="band s1">${art(6)}<div><h1>Club de lectura</h1><p>Lee sin apuro, escucha una frase o practica a tu ritmo.</p></div></div>
- <div class="grid shelf">${books.map((b,i)=>button(`<span class="emoji" aria-hidden="true">${b.cover}</span><h3>${b.title}</h3><small>${b.credit}</small><div class="between">${words(b.passages[kid.level])} palabras ${kid.done['book-'+i+'-'+kid.level]?icon('star','star'):icon('arrow-right')}</div>`,'read:'+i,'cover card s'+i%5)).join('')}</div>`
+ return topbar()+`<div class="band s1">${art(6)}<div><h1>Club de lectura</h1><p>Elige tu camino, busca pistas y descubre dos finales.</p></div></div>
+ <div class="grid shelf">${books.map((b,i)=>`<section class="card cover s${i%5}">
+ ${button(picture(3*i,pictures[i][0]),'tale:'+i,'illustration','aria-label="Jugar '+b.title+'"')}
+ <div class="stack"><h3>${b.title} ${kid.done['tale-'+i+'-'+kid.level]?icon('star','star'):''}</h3><small>${b.credit} · ${words(b.passages[kid.level])} palabras</small>
+ ${button(icon('play')+'Jugar el cuento','tale:'+i,'primary')}
+ ${button(icon('book-open')+'Practicar lectura','read:'+i,'flat')}</div></section>`).join('')}</div>`
 }
 function readerScreen(){
  const b=books[bookId],history=kid.library[readingKey()]||[]
  return `<div class="narrow">${topbar('books',false)}
- <article class="card"><small>${b.credit} · Nivel ${levels[kid.level]}</small><h1>${b.title} ${b.cover}</h1>
+ <article class="card">${picture(3*bookId,pictures[bookId][0],'readingArt')}<small>${b.credit} · Nivel ${levels[kid.level]}</small><h1>${b.title} ${b.cover}</h1>
  <div class="group">${button(icon('headphones')+'Escuchar cuento','readAll','soft')}${button(icon('square')+'Detener','stop','flat')}
  ${button('A−','resize:-1','outline','aria-label="Reducir texto"')}${button('A+','resize:1','outline','aria-label="Ampliar texto"')}
  ${button(guide?'Texto completo':'Una frase a la vez','guide','outline')}</div>

@@ -24,4 +24,19 @@ books.forEach(b=>{
  b.questions.forEach(testQ)
 })
 assert.equal(sayNumber(942),'novecientos cuarenta y dos')
-console.log('Verificación correcta de 20 unidades, lecturas y números para voz.')
+const code = ['explore.js','memory.js','reader.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')
+const {paths,sceneText,select}=vm.runInNewContext(code+';({paths,sceneText,select:(i,l)=>{bookId=i;kid.level=l}})',{actions:{},kid:{},books})
+assert.equal(paths.length,books.length)
+for(const [i,path] of paths.entries()){
+  assert.equal(path.choices.length,2)
+  for(let l=0;l<3;l++){
+    select(i,l)
+    const parts=[0,1,2].map(sceneText)
+    assert(parts.every(Boolean))
+    assert.equal(parts.join(' ').replace(/\s+/g,' '),books[i].passages[l].replace(/\s+/g,' '))
+  }
+}
+const clips=vm.runInNewContext(fs.readFileSync(__dirname+'/assets/sonidos.js','utf8')+';recordings')
+assert.equal(clips.length,18)
+assert(clips.every(x=>x.startsWith('data:audio/mpeg;base64,')&&x.length>10000))
+console.log('Verificación correcta de 20 unidades, lecturas, escenas, clips y números para voz.')

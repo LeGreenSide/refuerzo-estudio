@@ -34,7 +34,7 @@ function beginMission(){
    }
    if(!m.items)m.items=shuffle(m.order)
  }
- go('mission');sayMission()
+ go('mission');effect(['coin','page','splash','grow','flip'][subject]);sayMission()
 }
 function sayMission(force=false){
  const m=mission
@@ -56,14 +56,14 @@ function missionScreen(){
   <div class="group">${m.items.map((x,i)=>button((subject===0?'$':'')+tile(i),'piece:'+i,subject===0?'coin':'outline '+(subject===4?'emoji':''),(subject!==0&&m.chosen.includes(i)?'disabled ':'')+(subject===4?`aria-label="${x[1]}"`:''))).join('')}</div>
   <div class="group">${button(icon('undo-2')+'Deshacer','takeBack','flat')}${button('Comprobar','verify','primary')}</div>`
  }
- return `<div class="narrow s${subject}">${topbar('subject',false)}<div class="card center"><h1>${missions[subject]}</h1>
- ${m.done?`${art(5)}<h2>¡Lo lograste, ${nameHtml()}!</h2><p>${m.result}</p><div class="group">${button('Volver','leaveMission','outline')}${button('Otra vez','mission','primary')}</div>`:
+ return `<div class="narrow s${subject}">${topbar('subject',false)}<div class="card center">${m.done?'':picture(18+subject,'','missionArt')}<h1>${missions[subject]}</h1>
+ ${m.done?`${reward()}<h2>¡Lo lograste, ${nameHtml()}!</h2><p>${m.result}</p><div class="group">${button('Volver','leaveMission','outline')}${button('Otra vez','mission','primary')}</div>`:
  `<p class="prompt">${m.prompt}</p><div class="row">${button(icon('headphones')+'Escuchar','sayMission','soft')}${button(icon('lightbulb')+'Pista','missionHint','flat')}</div>${board}<div class="feedback" role="status"></div>`}</div></div>`
 }
 function missionWin(){
- const key=`extra-${subject}-${kid.level}`
+ const key=`extra-${subject}-${kid.level}`,fresh=!kid.done[key]
  mission.done=true;mission.result=kid.done[key]?'¡Completaste otra ronda!':'¡Una estrella más para tu colección!'
- kid.done[key]=true;save();render();effect('win');speak(`¡Lo lograste, ${kid.name}! ${mission.result}`)
+ kid.done[key]=true;save();render();celebrate(fresh)
 }
 function slotValue(i){return subject===4?mission.items[i][0]:mission.items[i]}
 function missionHint(){
@@ -83,10 +83,10 @@ Object.assign(actions,{
  piece(i){
    const m=mission
    if(subject===0&&m.chosen.length>=m.total){missionHint();return}
-   m.chosen.push(+i);effect('tap');render()
+   m.chosen.push(+i);effect(['coin','flip','splash','grow','flip'][subject]);render()
    if(subject===4)speak([{text:m.items[i][1],lang:'en'}])
  },
- takeBack(){mission.chosen.pop();effect('tap');render()},
+ takeBack(){mission.chosen.pop();effect('flip');render()},
  verify(){
    const m=mission
    if(subject===0?m.chosen.reduce((a,i)=>a+m.items[i],0)===m.total:m.chosen.length===m.order.length&&m.chosen.every((x,i)=>slotValue(x)===m.order[i]))missionWin()
@@ -98,6 +98,6 @@ Object.assign(actions,{
    if(m.rocks.includes(next)){effect('try');feedback('Hay una roca. Busca otro camino.');return}
    m.boat=next
    if(next===m.goal)missionWin()
-   else{effect('tap');render()}
+   else{effect('splash');render()}
  }
 })

@@ -9,7 +9,7 @@ function studio(){
 }
 function keep(work){
  kid.works.unshift(work)
- if(save()){effect('ok');go('studio');speak(`¡Listo, ${kid.name}! Guardé tu creación.`);return true}
+ if(save()){effect('ok');go('studio');guideLine(15);return true}
  kid.works.shift();return false
 }
 function make(){
@@ -99,6 +99,7 @@ function initCanvas(){
  function point(e){const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]}
  c.onpointerdown=e=>{
   if(!e.isPrimary)return
+  effect('ink')
   c.setPointerCapture(e.pointerId)
   const p=point(e)
   strokes.push({color,width:+$('#thick').value,points:[p,[p[0]+.01,p[1]]]})

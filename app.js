@@ -10,7 +10,7 @@ const back=(dest='home',label='Volver')=>button(icon('chevron-left')+label,dest,
 const levels=['Fácil','Medio','Difícil']
 const key='isla-curiosa-v1'
 const newKid=name=>({name,level:0,done:{},library:{},works:[],draft:{}})
-let state={kids:[],active:0,voice:true,effects:true,local:false,rate:.95,calm:false,large:false,voiceName:''}
+let state={kids:[],active:0,voice:true,effects:true,local:false,rate:.95,calm:false,large:false,voiceName:'',fxVolume:.52,guideVoice:true}
 function warn(msg){$('#notice').textContent=msg}
 try{Object.assign(state,JSON.parse(localStorage.getItem(key)))}catch{warn('No se pudo abrir el progreso en este navegador.')}
 let kid=state.kids[state.active],page='home',subject=0,afterName='home'
@@ -21,33 +21,17 @@ function save(){
 }
 const winCount=()=>Object.keys(kid?.done||{}).length
 let ctx
-function effect(type){
-  if(!state.effects||!window.AudioContext)return
-  ctx??=new AudioContext()
-  if(ctx.state==='suspended')ctx.resume().catch(()=>{})
-  const start=ctx.currentTime
-  const frequencies={tap:[445],try:[310,275],ok:[520,780],win:[440,660,880,1100]}[type]
-  frequencies.forEach((f,i)=>{
-    const o=ctx.createOscillator(),g=ctx.createGain(),t=start+i*.105
-    o.frequency.setValueAtTime(f,t)
-    o.frequency.exponentialRampToValueAtTime(f*1.12,t+.09)
-    g.gain.setValueAtTime(.001,t)
-    g.gain.exponentialRampToValueAtTime(.055,t+.012)
-    g.gain.exponentialRampToValueAtTime(.0001,t+.22)
-    o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.24)
-  })
-}
 const synth=window.speechSynthesis
 function voices(lang='es'){
-  const score=v=>(/^es[-_]cl/i.test(v.lang)?100:0)+(/catalina/i.test(v.name)?45:0)+(/natural|neural|premium|enhanced/i.test(v.name)?20:0)+(/sabina|elvira|paulina|monica|dalia|samantha|aria|helena|mónica|lucia|female|sofia/i.test(v.name)?12:0)+(/es-(MX|AR)|en-US/i.test(v.lang)?6:0)
-  return (synth?.getVoices()||[]).filter(v=>v.lang.startsWith(lang)&&(!state.local||v.localService)).sort((a,b)=>score(b)-score(a))
+  const score=v=>(/^es[-_]cl/i.test(v.lang)?100:0)+(/catalina/i.test(v.name)?45:0)+(/natural|neural|premium|enhanced|google/i.test(v.name)?38:0)+(/sabina|elvira|paulina|monica|dalia|samantha|aria|helena|mónica|lucia|female|sofia/i.test(v.name)?12:0)+(/es-(MX|AR)|en-US/i.test(v.lang)?6:0)
+  return (synth?.getVoices()||[]).filter(v=>v.lang.toLowerCase().startsWith(lang)&&(!state.local||v.localService)).sort((a,b)=>score(b)-score(a))
 }
 function bestVoice(lang='es'){
   const all=voices(lang)
   return all.find(v=>v.name===state.voiceName)||all[0]
 }
 let speechId=0
-function stop(){speechId++;clearTimeout(readingTimer);if(playing){playing.onended=null;playing.stop();playing=null}synth?.cancel();document.querySelectorAll('.reading').forEach(e=>e.classList.remove('reading'))}
+function stop(){speechId++;quiet();clearTimeout(readingTimer);if(playing){playing.onended=null;playing.stop();playing=null}synth?.cancel();document.querySelectorAll('.reading').forEach(e=>e.classList.remove('reading'))}
 function speak(parts,manual=false){
   stop()
   if(!manual&&!state.voice)return
@@ -58,6 +42,10 @@ function speak(parts,manual=false){
     const piece=queue.shift()
     const {text,lang='es',el}=typeof piece==='string'?{text:piece}:piece
     if(!text?.trim())return next()
+    if(lang==='es'&&text.length>140){
+      const parts=text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)
+      if(parts?.length>1){queue.unshift(...parts.map(t=>({text:t,lang,el})));return next()}
+    }
     if(state.chilean&&lang==='es'){
       const sections=text.match(/.{1,130}(?:\s|$)|.{1,130}/g)
       if(sections.length>1)queue.unshift(...sections.slice(1).map(text=>({text,lang,el})))
@@ -71,6 +59,7 @@ function speak(parts,manual=false){
     if(voice)u.voice=voice
     u.lang=voice?.lang||(lang==='en'?'en-US':'es-CL')
     u.rate=state.rate
+    if(voice?.localService)u.pitch=1.04
     u.onstart=()=>{if(id===speechId)el?.classList.add('reading')}
     u.onend=()=>{el?.classList.remove('reading');next()}
     u.onerror=e=>{el?.classList.remove('reading');if(id===speechId&&!['canceled','interrupted'].includes(e.error))warn('No pude leer con esa voz. Prueba otra en Ajustes.')}
@@ -79,6 +68,7 @@ function speak(parts,manual=false){
   next()
 }
 function readPage(){
+  if(!modal.open&&page==='tale'&&tale.stage<4)return tell(true)
   const root=modal.open?modal:main
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT)
   let n,parts=[]
@@ -95,11 +85,12 @@ function readPage(){
 const actions={
   listen:readPage,stop,
   sound(){state.effects=state.voice=!(state.effects||state.voice);stop();save();drawHeader();effect('tap')},
-  home:()=>go('home'),books:()=>go('books'),studio:()=>go('studio'),awards:()=>go('awards'),
+  home:()=>go('home'),books:()=>{go('books');guideLine(14)},studio:()=>go('studio'),awards:()=>go('awards'),
   subject(i){if(i!=null)subject=Number(i);go('subject')},
   close(){stop();afterName='home';modal.close()},settings,profiles,
   edit(){askName(true)},new(){askName(false)},
   switch(i){strokes=[];state.active=Number(i);kid=state.kids[i];save();go('home')},
+  demoGuide(){guideLine(1,true)},previewWin(){stop();brass.currentTime=0;brass.volume=state.fxVolume*.77;brass.play().catch(()=>effect('win'))},
   test(){speak(`¡Hola, ${kid?.name||'explorador'}! ¿Vamos a jugar juntos? Tómate tu tiempo.`,true)},
   daily(){startGame(dailyId())},
   sources(){popup('Para las familias',`<p>Juegos de práctica para 3° básico en Chile. Cada asignatura tiene cuatro unidades. En Inglés seguimos la propuesta del Mineduc.</p>
@@ -134,7 +125,12 @@ function updateVoiceList(){
 synth?.addEventListener('voiceschanged',updateVoiceList)
 function settings(){
  const toggle=(id,label)=>`<label class="between">${label}<input type="checkbox" data-pref="${id}" ${state[id]?'checked':''}></label>`
- popup('Ajustes',`${toggle('voice','Narración automática')}${toggle('effects','Efectos de sonido')}
+ popup('Ajustes',`${toggle('voice','Narración automática')}${toggle('guideVoice','Narradora en juegos y premios')}
+ <div class="row">${button(icon('volume-2')+'Oír a la narradora','demoGuide','soft')}${button('Detener','stop','flat')}</div>
+ <small>Los saludos y premios usan una grabación. Los cuentos, nombres y preguntas usan la voz de lectura.</small>
+ ${toggle('effects','Efectos y fanfarrias')}
+ <label class="between">Volumen de efectos<input type="range" data-pref="fxVolume" min="0" max="1" step=".05" value="${state.fxVolume}"></label>
+ ${button(icon('trophy')+'Probar fanfarria','previewWin','outline','id="previewWin" '+(state.effects?'':'disabled'))}
  <label>Voz del navegador en español<select id="voice" data-pref="voiceName"></select></label><small id="voiceInfo"></small>
  <div class="stack"><strong>Voz chilena en el dispositivo</strong>
  <small id="modelInfo">${state.chilean?'Activa. Se usa en español en lugar de la voz del navegador.':'Opcional · Voz masculina gratuita para uso no comercial. Descarga el modelo desde Hugging Face y su motor desde jsDelivr. Se procesa en tu equipo.'} <a href="https://huggingface.co/ylacombe/mms-spa-finetuned-chilean-monospeaker" target="_blank" rel="noopener">MMS Chile</a></small>
@@ -154,6 +150,8 @@ modal.onchange=e=>{
  stop()
  state[k]=t.type==='checkbox'?t.checked:t.type==='range'?+t.value:t.value
  if(k==='calm'&&t.checked){state.effects=false;$('[data-pref=effects]').checked=false}
+ $('#previewWin').disabled=!state.effects
+ if(k==='fxVolume')effect('coin')
  if(k==='voiceName'&&state.chilean){state.chilean=false;settings()}
  if(k==='local'){state.voiceName='';updateVoiceList()}
  save();drawHeader()
@@ -161,7 +159,7 @@ modal.onchange=e=>{
 function drawHeader(){
  document.documentElement.classList.toggle('large',!!state.large)
  document.body.classList.toggle('calm',!!state.calm)
- const active=({mission:'home',subject:'home',game:game?.book!=null?'books':game?.custom?'studio':'home',reader:'books',draw:'studio',write:'studio',make:'studio'})[page]||page
+ const active=({memory:'home',mission:'home',subject:'home',game:game?.book!=null?'books':game?.custom?'studio':'home',tale:'books',reader:'books',draw:'studio',write:'studio',make:'studio'})[page]||page
  header.innerHTML=`<div class="wrap">
  ${button(art(8)+'<span>Isla <em>Curiosa</em></span>','home','brand')}
  <nav aria-label="Principal">${[['home','house','Inicio'],['books','book-open','Lectura'],['studio','palette','Crear'],['awards','trophy','Logros']].map(([id,ic,t])=>button(icon(ic)+t,id,id===active?'active':'',id===active?'aria-current="page"':'')).join('')}</nav>
@@ -186,11 +184,11 @@ function home(){
  </div>${round('headphones','Escuchar bienvenida','welcome','ear')}</section>
  <div class="section"><h2>${icon('compass')}Mis materias</h2>${levelPicker()}</div>
  <div class="subjects">${subjects.map((s,i)=>button(`${art(i)}<span class="headline">${s.name}</span><span class="go">${kid?completed(i)+' de ':''}4 unidades ${icon('arrow-right')}</span>`,'subject:'+i,'subject s'+i)).join('')}</div>
- <div class="tiles">${[['books',6,'Club de lectura','Cuentos y desafíos',1],['studio',7,'Taller creativo','Dibuja e inventa',3],['daily',5,'Desafío del día',units[daily].name,2]].map(([id,img,label,sub,color])=>button(`${art(img)}<span><span class="headline">${label}</span><small>${sub}</small></span>${icon('chevron-right','arrow')}`,id,'tile s'+color)).join('')}</div>`
+ <div class="tiles">${[['books',6,'Club de lectura','Cuentos interactivos',1],['studio',7,'Taller creativo','Dibuja e inventa',3],['daily',5,'Desafío del día',units[daily].name,2]].map(([id,img,label,sub,color])=>button(`${art(img)}<span><span class="headline">${label}</span><small>${sub}</small></span>${icon('chevron-right','arrow')}`,id,'tile s'+color)).join('')}</div>`
 }
-actions.welcome=()=>speak(kid?`¡Hola, ${kid.name}! Elige una materia para jugar.`:'¡Hola, explorador! ¿Cómo te llamas? Escribe tu nombre o apodo y pulsa empezar.',true)
+actions.welcome=()=>guideLine(kid?1:0,true)
 const completed=i=>subjects[i].units.filter((u,j)=>Object.keys(kid.done).some(key=>key.startsWith(`unit-${4*i+j}-`))).length
-const pages={home,mission:()=>missionScreen(),subject:()=>unitList(),game:()=>gameScreen(),books:()=>shelf(),reader:()=>readerScreen(),awards:()=>awards(),studio:()=>studio(),make:()=>make(),draw:()=>draw(),write:()=>writeStory()}
+const pages={home,memory:()=>memoryScreen(),tale:()=>taleScreen(),mission:()=>missionScreen(),subject:()=>unitList(),game:()=>gameScreen(),books:()=>shelf(),reader:()=>readerScreen(),awards:()=>awards(),studio:()=>studio(),make:()=>make(),draw:()=>draw(),write:()=>writeStory()}
 function go(id){
  if(modal.open)modal.close()
  stop();resetReader();page=id;render();window.scrollTo(0,0);main.focus({preventScroll:true})
@@ -200,6 +198,7 @@ function render(){
  main.innerHTML=pages[page]()
  $('footer').innerHTML=`${button(icon('headphones')+'Escuchar página','listen','flat')}${button('Detener','stop','flat')}${button('Para las familias','sources','flat')}`
  if(page==='draw')initCanvas()
+ 
  if(page==='home'&&!kid)$('#difficulty').value=initialLevel
 }
 document.addEventListener('click',e=>{
@@ -209,6 +208,8 @@ document.addEventListener('click',e=>{
  if(!kid&&['books','studio','subject','daily','awards'].includes(key)){
    afterName=el.dataset.action;askName();return
  }
+ if(['hint','missionHint'].includes(key))effect('hint')
+ if(key==='step')effect('flip')
  if(['subject','start','pairGame','books','studio','read','pick','daily'].includes(key))effect('tap')
  actions[key](arg,el)
  }
@@ -228,7 +229,7 @@ document.addEventListener('submit',e=>{
  const [key,arg]=afterName.split(':');afterName='home'
  if(modal.open)modal.close()
  actions[key](arg)
- if(page==='home'){effect('ok');speak(`¡Hola, ${name}! Elige una materia para empezar.`)}
+ if(page==='home'){effect('ok');guideLine(1)}
 })
 document.addEventListener('change',e=>{
  if(e.target.id!=='difficulty')return

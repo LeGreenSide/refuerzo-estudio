@@ -3,13 +3,14 @@ let game
 const gameKey=(id,kind)=>`unit-${id}-${kind}-${kid.level}`
 function unitList(){
  const s=subjects[subject]
- return topbar()+`<div class="band s${subject}">${art(subject)}<div><h1>${s.name}</h1><p>${nameHtml()}, elige una misión. Puedes repetirla cuando quieras.</p></div></div>
- <div class="group">${button(icon('gamepad-2')+'Minijuego · '+missions[subject]+(kid.done['extra-'+subject+'-'+kid.level]?icon('star','star'):''),'mission','soft')}</div>
+ return topbar()+`<div class="featured s${subject}">${picture(18+subject)}
+ <div><small>${s.name} · ${levels[kid.level]}</small><h1>${missions[subject]}</h1><p>${nameHtml()}, ${['compra una brújula con tus monedas.','ordena las palabras para contar una historia.','navega entre las rocas y encuentra el cofre.','haz crecer una planta desde la semilla.','escucha en inglés y prepara la mochila.'][subject]}</p>
+ <div class="group">${button(icon('play')+'Jugar ahora'+(kid.done['extra-'+subject+'-'+kid.level]?icon('star','star'):''),'mission','primary')}${subject===1?button('Elegir cuento','books','outline'):''}</div></div></div>
  <div class="grid">${s.units.map((u,i)=>{
  const id=subject*4+i
  const play=(type,ic,t)=>button(icon(ic)+t+(kid.done[gameKey(id,type)]?icon('star','star'):''),type+':'+id,type==='start'?'primary':'outline')
  return `<section class="card s${subject}"><small>Unidad ${i+1}</small><h2>${u.name}</h2><p>${u.topic}</p>
- <div class="group">${play('start','play',u.title)}${play('pairGame','gamepad-2','Une parejas')}</div></section>`
+ <div class="group">${play('start','play',u.title)}${play('pairGame','gamepad-2','Une parejas')}${play('memory','sparkles','Memoria')}</div></section>`
  }).join('')}</div>`
 }
 const branches=[
@@ -43,17 +44,17 @@ function nextTurn(){
  go('game');narrate()
 }
 function narrate(force=false){
- const g=game,q=current()
- if(g.finished)return speak(`¡Misión cumplida, ${kid.name}!`,force)
- if(g.matches)return speak([`${kid.name}, elige una tarjeta de la izquierda y busca su pareja a la derecha.`,...g.matches[0].map(text=>({text,lang:g.english?'en':'es'})),...g.matches[1]],force)
+ const g=game,q=g.solved?g.qs[g.index-1]:current()
+ if(g.finished)return guideLine(8,force)
+ if(g.matches)return guideLine(11,force)
  if(g.branch)return speak([g.scene,`${kid.name}, ¿cómo sigue la historia?`,...branches[g.id-4].map(b=>b[0])],force)
  const lang=g.english?'en':'es'
- speak([g.index===0?g.scene||'':'',{text:q.clue||'',lang},`${kid.name}, ${q.text}`,...g.options.map(text=>({text,lang}))],force)
+ speak([g.index===0||force?g.scene||'':'',{text:q.clue||'',lang},`${kid.name}, ${q.text}`,...g.options.map(text=>({text,lang}))],force)
 }
 function gameScreen(){
  const g=game
  const title=esc(g.title)
- if(g.finished)return `<div class="narrow">${topbar(g.returnTo,false)}<section class="card center">${art(5)}
+ if(g.finished)return `<div class="narrow">${topbar(g.returnTo,false)}<section class="card center">${reward()}
  <h1>¡Misión cumplida, ${nameHtml()}!</h1><p>${title} · ${levels[kid.level]}</p>
  <h2>${icon('star','star')} ${g.earned?'¡Una nueva estrella!':'¡Otra ronda completa!'}</h2>
  <div class="group">${button('Volver','return','outline')}${button(icon('refresh-cw')+'Jugar de nuevo','repeat','primary')}</div></section></div>`
@@ -76,14 +77,15 @@ function gameScreen(){
  <progress aria-label="Avance" value="${g.index}" max="${count}"></progress>
  <div class="row">${button(icon('headphones')+'Escuchar','replay','soft')}${round('square','Detener','stop')}
  ${g.branch?'':button(icon('lightbulb')+'Pista','hint','flat')}</div>
- <div class="game">${task}</div><div class="feedback" role="status"></div><div class="group" id="next"></div>
+ <div class="game">${g.scene?picture(23+g.id-4,'','storyArt'):g.book!=null?picture(3*g.book+Math.min(2,g.index),'','storyArt'):g.matches?'':trail(g.index,count)}${task}</div><div class="feedback" role="status"></div><div class="group" id="next"></div>
  ${g.book!=null?`<details><summary>Consultar el texto</summary><p class="story">${esc(g.passage)}</p></details>`:''}
  </section></div>`
 }
-function feedback(message,good=false){
+function feedback(message,good=false,cue=-1){
  const box=$('.feedback')
  box.textContent=message;box.classList.toggle('good',good)
- speak(message)
+ if(cue>=0)guideLine(cue)
+ else speak(message)
 }
 function hint(){
  const g=game
@@ -114,11 +116,11 @@ function answer(i,el){
  if(g.options[i]===q.right){
    el.classList.add('correct')
    document.querySelectorAll('.answers button').forEach(b=>b.disabled=true)
-   advance();effect('ok');feedback(`¡Muy bien, ${kid.name}! ${q.why||''}`,true)
+   advance();effect('ok');feedback(`¡Muy bien, ${kid.name}! ${q.why||''}`,true,praise());if($('.trail'))$('.trail').outerHTML=trail(g.index,g.qs.length)
    nextButton(g.index===g.qs.length)
  }else{
    g.failed++;effect('try')
-   feedback(`Prueba de nuevo, ${kid.name}. ${q.hint}`+(g.failed>=2?` Busca «${q.right}».`:''))
+   feedback(`Prueba de nuevo, ${kid.name}. ${q.hint}`+(g.failed>=2?` Busca «${q.right}».`:''),false,g.failed===1?9:-1)
  }
 }
 function match(code,el){
@@ -126,6 +128,7 @@ function match(code,el){
  if(g.solved)return
  const word=g.matches[col][i]
  if(!g.pick||g.pick.col===col){
+   effect('flip')
    g.pick?.el.classList.remove('picked')
    g.pick={col,el,word};el.classList.add('picked')
    speak([{text:word,lang:col===0&&g.english?'en':'es'}]);return
@@ -136,19 +139,19 @@ function match(code,el){
  if(g.list.some(p=>p[0]===a&&p[1]===b)){
    for(const n of [other.el,el]){n.classList.add('correct');n.disabled=true}
    g.matched.push(a);advance();effect('ok')
-   feedback(`¡Encontraste una pareja, ${kid.name}!`,true)
+   feedback(`¡Encontraste una pareja, ${kid.name}!`,true,6)
    if(g.index===g.list.length)nextButton(true)
    else g.solved=false
- }else{effect('try');feedback('Todavía no coinciden. Elige otra pareja o pide una pista.')}
+ }else{effect('try');feedback('Todavía no coinciden. Elige otra pareja o pide una pista.',false,10)}
 }
 Object.assign(actions,{
  start:i=>startGame(i),pairGame:i=>startGame(i,true),return:()=>go(game.returnTo),
- branch(i){const g=game;g.branch=false;g.scene+='\n'+branches[g.id-4][i][1];nextTurn()},
+ branch(i){effect('page');const g=game;g.branch=false;g.scene+='\n'+branches[g.id-4][i][1];nextTurn()},
  replay:()=>narrate(true),answer,match,hint,
  next(){
    if(game.matches||game.index===game.qs.length){
-     game.finished=true;go('game');effect('win');narrate()
-   }else nextTurn()
+     game.finished=true;go('game');celebrate(game.earned)
+   }else{effect('page');nextTurn()}
  },
  repeat(){
   if(game.book!=null)quizBook(game.book)
@@ -160,7 +163,7 @@ function awards(){
  return topbar('home',false)+`<div class="band s2">${art(5)}<div><h1>${nameHtml()}, tienes ${winCount()} ${winCount()===1?'estrella':'estrellas'}</h1><p>Gana una por cada juego que completes en un nivel nuevo.</p></div></div>
  <div class="grid">${subjects.map((s,i)=>`<section class="card s${i}"><h2>${s.name}</h2>${s.units.map((u,j)=>{
  const total=Object.keys(kid.done).filter(k=>k.startsWith('unit-'+(i*4+j)+'-')).length
- return `<div class="between"><span>${u.name}</span><span>${icon('star','star')} ${total}/6</span></div>`
+ return `<div class="between"><span>${u.name}</span><span>${icon('star','star')} ${total}/9</span></div>`
  }).join('')}<div class="between">${missions[i]}<span>${icon('star','star')} ${levels.filter((_,l)=>kid.done['extra-'+i+'-'+l]).length}/3</span></div>${button('Jugar','subject:'+i,'soft')}</section>`).join('')}
- <section class="card"><h2>Mis lecturas</h2>${books.map((b,i)=>`<div class="between"><span>${b.title}</span><span>${Object.keys(kid.done).filter(k=>k.startsWith('book-'+i+'-')).length}/3 ${icon('star','star')}</span></div>`).join('')}${button('Leer','books','soft')}</section></div>`
+ <section class="card"><h2>Mis lecturas</h2>${books.map((b,i)=>`<div class="between"><span>${b.title}</span><span>${Object.keys(kid.done).filter(k=>k.startsWith('book-'+i+'-')||k.startsWith('tale-'+i+'-')).length}/6 ${icon('star','star')}</span></div>`).join('')}${button('Leer','books','soft')}</section></div>`
 }
